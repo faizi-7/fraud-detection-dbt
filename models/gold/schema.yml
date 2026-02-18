@@ -1,0 +1,144 @@
+version: 2
+
+models:
+  - name: go_fraud_detection_dashboard_metrics
+    description: >
+      Daily aggregated fraud detection metrics for dashboard visualization.
+      Includes fraud rates, risk tier distribution, 7-day rolling averages,
+      day-over-day change tracking, and spike detection indicators.
+    columns:
+      - name: metric_date
+        description: "Calendar date for the metric row"
+        tests:
+          - unique
+          - not_null
+
+      - name: total_transactions
+        tests:
+          - not_null
+
+      - name: fraud_transactions
+        tests:
+          - not_null
+
+      - name: daily_fraud_rate
+        description: "Ratio of fraudulent to total transactions for the day"
+
+      - name: fraud_7d_moving_avg
+        description: "7-day rolling average of daily fraud transaction count"
+
+      - name: fraud_trend_indicator
+        description: "Trend signal: SPIKE (>1.5x avg), ABOVE_AVG, or NORMAL"
+        tests:
+          - accepted_values:
+              values: ["SPIKE", "ABOVE_AVG", "NORMAL"]
+
+  - name: go_user_behavior_metrics
+    description: >
+      Aggregated user behavioral metrics including transaction patterns,
+      fraud rate, temporal preferences, and behavioral risk segmentation
+      for user profiling and anomaly detection.
+    columns:
+      - name: user_id
+        description: "Unique user identifier"
+        tests:
+          - unique
+          - not_null
+
+      - name: total_transactions
+        tests:
+          - not_null
+
+      - name: user_fraud_rate
+        description: "Ratio of the user's fraudulent to total transactions"
+
+      - name: behavioral_segment
+        description: "Behavioral classification: FRAUDSTER, SUSPICIOUS_PATTERN, AT_RISK, POWER_USER, or NORMAL"
+        tests:
+          - accepted_values:
+              values: [
+                "FRAUDSTER",
+                "SUSPICIOUS_PATTERN",
+                "AT_RISK",
+                "POWER_USER",
+                "NORMAL",
+              ]
+
+      - name: avg_daily_transactions
+        description: "Average number of transactions per day over the user's activity span"
+
+  - name: go_merchant_risk_assessment
+    description: >
+      Merchant-level risk assessment metrics with fraud rate, risk tier
+      classification, high-risk flagging, and activity tracking for
+      merchant monitoring and alerting.
+    columns:
+      - name: merchant_id
+        description: "Unique merchant identifier"
+        tests:
+          - unique
+          - not_null
+
+      - name: total_transactions
+        tests:
+          - not_null
+
+      - name: fraud_rate
+        description: "Ratio of fraudulent to total transactions at this merchant"
+
+      - name: merchant_risk_tier
+        description: "Risk tier: CRITICAL, HIGH, MODERATE, or LOW"
+        tests:
+          - accepted_values:
+              values: ["CRITICAL", "HIGH", "MODERATE", "LOW"]
+
+      - name: is_high_risk_merchant
+        description: "TRUE if merchant fraud rate > 10% or fraud count > 5"
+
+  - name: go_real_time_fraud_detection
+    description: >
+      Enriched flagged transactions with user, device, and merchant context
+      signals. Computes a weighted composite risk score (0–100) combining
+      anomaly score, user risk, device sharing, temporal patterns, and
+      velocity. Outputs a recommended action (BLOCK/REVIEW/MONITOR).
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+
+      - name: composite_risk_score
+        description: "Weighted risk score from 0–100 combining multiple fraud signals"
+        tests:
+          - not_null
+
+      - name: recommended_action
+        description: "Actionable recommendation: BLOCK (>=70), REVIEW (>=45), or MONITOR (<45)"
+        tests:
+          - accepted_values:
+              values: ["BLOCK", "REVIEW", "MONITOR"]
+
+  - name: go_predictive_model_features
+    description: >
+      ML-ready feature table joining transaction, user behavior, merchant
+      risk, and device signals. Includes engineered features like
+      amount-to-average ratio, z-score, and behavioral segment for
+      training fraud detection models.
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+
+      - name: amount_to_user_avg_ratio
+        description: "Transaction amount divided by the user's historical average — values >> 1 indicate outliers"
+
+      - name: amount_zscore
+        description: "Standard deviations from the user's mean transaction amount"
+
+      - name: is_fraud
+        description: "Target variable for ML model training"
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]

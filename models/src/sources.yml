@@ -1,0 +1,46 @@
+version: 2
+
+sources:
+  - name: fraud_detection
+    description: >
+      Raw fraud detection transaction data staged in Snowflake from S3 ingestion.
+      Contains transaction records with user demographics, device information,
+      anomaly scores, and fraud labels.
+    database: "{{ target.database }}"
+    schema: PUBLIC
+    freshness:
+      warn_after:
+        count: 24
+        period: hour
+      error_after:
+        count: 48
+        period: hour
+    loaded_at_field: TransactionDate
+
+    tables:
+      - name: transactions_staging
+        description: >
+          Raw transactions data loaded from S3 via Snowpipe or COPY INTO.
+          Each row represents a single financial transaction with associated
+          user, device, and fraud metadata.
+        columns:
+          - name: TransactionID
+            description: "Unique identifier for the transaction"
+            tests:
+              - unique
+              - not_null
+
+          - name: UserID
+            description: "Identifier for the user"
+
+          - name: TransactionDate
+            description: "Timestamp of the transaction"
+
+          - name: TransactionAmount
+            description: "Monetary value of the transaction"
+
+          - name: IsFraud
+            description: "Binary fraud label from investigation outcomes"
+
+          - name: AnomalyScore
+            description: "ML-generated anomaly score (0.0–1.0)"

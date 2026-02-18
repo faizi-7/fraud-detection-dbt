@@ -1,0 +1,45 @@
+name: "fraud_detection_pipeline"
+version: "1.0.0"
+config-version: 2
+
+profile: "fraud_detection"
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  # Configurable thresholds for fraud detection logic
+  anomaly_score_high: 0.8
+  anomaly_score_moderate: 0.5
+  velocity_window_hours: 24
+  max_valid_transaction_amount: 50000
+  min_valid_age: 13
+  max_valid_age: 120
+
+models:
+  fraud_detection_pipeline:
+    +docs:
+      show: true
+
+    bronze:
+      +materialized: incremental
+      +schema: bronze
+      +tags: ["bronze", "ingestion"]
+
+    silver:
+      +materialized: incremental
+      +schema: silver
+      +tags: ["silver", "transformation"]
+
+    gold:
+      +materialized: incremental
+      +schema: gold
+      +tags: ["gold", "analytics"]

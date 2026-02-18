@@ -1,0 +1,29 @@
+# Copy this file to ~/.dbt/profiles.yml and fill in your Snowflake credentials.
+# NEVER commit actual credentials to version control.
+
+fraud_detection:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORM_ROLE
+      database: FRAUD_DETECTION_DEV
+      warehouse: TRANSFORM_WH
+      schema: PUBLIC
+      threads: 4
+      client_session_keep_alive: false
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: TRANSFORM_ROLE
+      database: FRAUD_DETECTION_PROD
+      warehouse: TRANSFORM_WH
+      schema: PUBLIC
+      threads: 8
+      client_session_keep_alive: false

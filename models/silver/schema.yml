@@ -1,0 +1,131 @@
+version: 2
+
+models:
+  - name: si_transactions_fact
+    description: >
+      Silver layer fact table with cleaned, enriched transaction data. Filters
+      out rows with missing required fields from the bronze layer and adds
+      derived temporal features (hour, weekend, nighttime), amount bucketing,
+      risk tier classification, and user transaction velocity scoring.
+    columns:
+      - name: transaction_id
+        description: "Unique transaction identifier, inherited from bronze"
+        tests:
+          - unique
+          - not_null
+
+      - name: user_id
+        description: "User who initiated the transaction"
+        tests:
+          - not_null
+
+      - name: transaction_amount
+        description: "Transaction value after DQ filtering"
+        tests:
+          - not_null
+
+      - name: transaction_date
+        tests:
+          - not_null
+
+      - name: merchant_id
+        tests:
+          - not_null
+
+      - name: is_fraud
+        description: "Binary fraud label"
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+
+      - name: risk_tier
+        description: "Risk classification: CRITICAL, HIGH, MODERATE, or LOW — derived from the classify_risk_tier macro"
+        tests:
+          - accepted_values:
+              values: ["CRITICAL", "HIGH", "MODERATE", "LOW"]
+
+      - name: amount_bucket
+        description: "Transaction amount classification: MICRO, SMALL, MEDIUM, LARGE, or HIGH_VALUE"
+        tests:
+          - accepted_values:
+              values: ["MICRO", "SMALL", "MEDIUM", "LARGE", "HIGH_VALUE"]
+
+      - name: user_transaction_velocity
+        description: "Count of transactions by the same user within a rolling 24h window"
+
+      - name: transaction_hour
+        description: "Hour of day (0–23) extracted from transaction timestamp"
+
+      - name: is_weekend
+        description: "TRUE if the transaction occurred on Saturday or Sunday"
+
+      - name: is_nighttime
+        description: "TRUE if the transaction occurred between midnight and 5 AM"
+
+  - name: si_users_dimension
+    description: >
+      Silver layer dimension table with one row per user. Captures the latest
+      demographic and account data, with derived fields for account maturity,
+      age segmentation, and risk assessment based on fraud history and profile
+      completeness.
+    columns:
+      - name: user_id
+        description: "Unique user identifier"
+        tests:
+          - unique
+          - not_null
+
+      - name: age
+        tests:
+          - not_null
+
+      - name: account_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["Active", "Suspended", "Closed"]
+
+      - name: account_age_days
+        description: "Number of days since account creation"
+
+      - name: age_bracket
+        description: "Demographic age group: 18-24, 25-34, 35-44, 45-54, 55-64, or 65+"
+
+      - name: risk_segment
+        description: "User risk classification: HIGH_RISK, ELEVATED_RISK, or STANDARD"
+        tests:
+          - accepted_values:
+              values: ["HIGH_RISK", "ELEVATED_RISK", "STANDARD"]
+
+      - name: is_high_risk
+        description: "TRUE if user has previous fraud attempts or a suspended account"
+
+  - name: si_devices_dimension
+    description: >
+      Silver layer dimension table with one row per device. Tracks device type,
+      IP address, and behavioral signals including multi-user sharing detection
+      and device-level fraud rate for risk assessment.
+    columns:
+      - name: device_id
+        description: "Unique device identifier"
+        tests:
+          - unique
+          - not_null
+
+      - name: device_type
+        tests:
+          - not_null
+
+      - name: ip_address
+        tests:
+          - not_null
+
+      - name: is_shared_device
+        description: "TRUE if multiple distinct users have transacted on this device"
+
+      - name: device_fraud_rate
+        description: "Ratio of fraudulent transactions to total transactions on this device"
+
+      - name: distinct_users_on_device
+        description: "Number of unique users observed on this device"

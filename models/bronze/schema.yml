@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: br_fraud_detection_raw_data_historical
+    description: >
+      Bronze layer ingestion model that loads raw transaction data from the
+      Snowflake staging table. Applies type casting, snake_case naming
+      convention, and data quality validation flags. Uses incremental
+      materialization with deduplication on transaction_id.
+    columns:
+      - name: transaction_id
+        description: "Unique identifier for each transaction"
+        tests:
+          - unique
+          - not_null
+
+      - name: user_id
+        description: "Identifier for the user who initiated the transaction"
+        tests:
+          - not_null
+
+      - name: transaction_amount
+        description: "Monetary value of the transaction"
+        tests:
+          - not_null
+
+      - name: transaction_date
+        description: "Timestamp when the transaction occurred"
+        tests:
+          - not_null
+
+      - name: merchant_id
+        description: "Identifier for the merchant receiving the transaction"
+        tests:
+          - not_null
+
+      - name: currency
+        description: "Currency code for the transaction (e.g., USD, EUR)"
+        tests:
+          - not_null
+
+      - name: is_fraud
+        description: "Binary label: 1 = fraudulent, 0 = legitimate"
+        tests:
+          - accepted_values:
+              values: [0, 1]
+
+      - name: suspicious_flag
+        description: "Binary flag: 1 = flagged as suspicious, 0 = not flagged"
+        tests:
+          - accepted_values:
+              values: [0, 1]
+
+      - name: anomaly_score
+        description: "ML-generated anomaly score between 0.0 (normal) and 1.0 (anomalous)"
+
+      - name: _dq_invalid_amount
+        description: "Data quality flag: TRUE if transaction_amount is null, negative, or exceeds the configured maximum"
+
+      - name: _dq_invalid_age
+        description: "Data quality flag: TRUE if age is null or outside the configured valid range"
+
+      - name: _dq_invalid_anomaly_score
+        description: "Data quality flag: TRUE if anomaly_score is null or outside the 0–1 range"
+
+      - name: _dq_missing_required_fields
+        description: "Data quality flag: TRUE if any required field (transaction_id, user_id, merchant_id) is null"
+
+      - name: _loaded_at
+        description: "Audit timestamp indicating when the row was loaded into the bronze layer"
